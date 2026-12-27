@@ -14,6 +14,7 @@ META = {
 
 def render(ctx, cfg, now):
     time_string = now.strftime("%I:%M%p")
+    prefix = "V2 " if cfg.get("version_tag") else ""
     out = []
     for station in cfg.get("airports", []):
         station = station.upper()
@@ -25,7 +26,7 @@ def render(ctx, cfg, now):
             continue
         color = weather.CAT_COLORS.get(entry.get("category"),
                                      weather.NO_DATA_COLOR)
-        text = f"{time_string}-{{{color}}}{entry['raw']}"
+        text = f"{prefix}{time_string}-{{{color}}}{entry['raw']}"
         for row, line in enumerate(frames.wrap_text(text)[:frames.ROWS]):
             frames.put_text(grid, row, 0, line)
         out.append(grid)

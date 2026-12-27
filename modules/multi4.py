@@ -73,4 +73,7 @@ def render(ctx, cfg, now):
         frames.put_text(grid, row, 20, "{70}")
         if row < len(time_string):
             frames.put_text(grid, row, 21, time_string[row])
+    if cfg.get("version_tag"):
+        frames.put_text(grid, 0, 20, "V")
+        frames.put_text(grid, 1, 20, "2")
     return [grid]

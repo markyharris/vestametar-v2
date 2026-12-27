@@ -142,6 +142,8 @@ PAGE = """<!DOCTYPE html>
 <section><h2>Display</h2>
 <label><input type="checkbox" name="display_enabled"
  {{ "checked" if cfg.display_enabled }}> Display enabled</label>
+<label><input type="checkbox" name="version_tag"
+ {{ "checked" if cfg.version_tag }}> Version tag (V2 marker on frames)</label>
 <label>Refresh METAR data every (minutes)
  <input type="number" name="fetch_minutes" min="1" max="120"
  value="{{ cfg.fetch_minutes }}"></label>
@@ -216,6 +218,7 @@ def index():
 def save():
     cfg = settings.load_config()
     cfg["display_enabled"] = "display_enabled" in request.form
+    cfg["version_tag"] = "version_tag" in request.form
     try:
         cfg["fetch_minutes"] = max(
             1, min(120, int(request.form.get("fetch_minutes", 10))))

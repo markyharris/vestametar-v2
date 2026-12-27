@@ -25,6 +25,7 @@ def _temp_text(value):
 
 def render(ctx, cfg, now):
     time_string = now.strftime("%I:%M%p")
+    tag = "V2 " if cfg.get("version_tag") else ""
     out = []
     for station in cfg.get("airports", []):
         station = station.upper()
@@ -70,7 +71,7 @@ def render(ctx, cfg, now):
         ceil = weather.ceiling_ft(obs)
         ceil_text = "NONE" if ceil is None else str(ceil)
         lines = [
-            f"{tile}{station} {time_string}",
+            f"{tile}{tag}{station} {time_string}",
             f"{tile}{wind_line}",
             f"{tile}VIS {vis_text} SM TEMP {temp}C",
             f"{tile}DEWPT {dewpt}C ALT {alt_text}",

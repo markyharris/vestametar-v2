@@ -16,7 +16,9 @@ def render(ctx, cfg, now):
     time_string = now.strftime("%I:%M%p")
     stations = [s.upper() for s in cfg.get("airports_fc", [])][:12]
     grid = frames.new_grid()
-    frames.put_text(grid, 0, 0, "{70}AIRPORT METARS")
+    header = "{70}V2 METARS" if cfg.get("version_tag") \
+        else "{70}AIRPORT METARS"
+    frames.put_text(grid, 0, 0, header)
     frames.put_text(grid, 0, 16, time_string[-6:])
     for i, station in enumerate(stations):
         entry = ctx.get(station)

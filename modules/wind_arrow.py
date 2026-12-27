@@ -39,6 +39,8 @@ def render(ctx, cfg, now):
         label = f"{station}-{time_string}"
         codes = frames.text_to_codes(label)[:frames.COLS - 6]
         frames.stamp_codes(grid, 0, 6, codes)
+        if cfg.get("version_tag"):
+            frames.stamp_codes(grid, 0, 0, frames.text_to_codes("V2"))
         frames.put_text(grid, 2, 3, f"{speed:02d}")
         frames.put_text(grid, 3, 3, "KTS")
         dir_text = "VRB" if (variable or direction is None) \

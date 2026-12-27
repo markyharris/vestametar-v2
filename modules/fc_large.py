@@ -25,11 +25,16 @@ def render(ctx, cfg, now):
         if not category:
             grid = frames.new_grid(weather.NO_DATA_COLOR)
             frames.put_text(grid, 2, 2, f"{station} NO DATA")
+            if cfg.get("version_tag"):
+                frames.stamp_codes(grid, 0, 0,
+                                   frames.text_to_codes("V2"))
             out.append(grid)
             continue
         grid = frames.category_grid(category)
         label = f"{station}-{time_string}"
         codes = frames.text_to_codes(label)[:frames.COLS - 5]
         frames.stamp_codes(grid, 0, 5, codes)
+        if cfg.get("version_tag"):
+            frames.stamp_codes(grid, 0, 0, frames.text_to_codes("V2"))
         out.append(grid)
     return out
