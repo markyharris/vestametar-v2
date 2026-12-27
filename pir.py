@@ -35,6 +35,15 @@ _greeting_up = False
 # boot, so starting at 0.0 would read as "greeted at boot" and mute
 # the sensor for one cooldown after every reboot.
 _last_greeting = None
+# Away-time rule: a rising edge only counts as an arrival when the
+# room was motion-free for pir_absence_minutes before it, so someone
+# working in the room (motion, pause, motion...) is not re-greeted
+# every cooldown. _absent_since is when the pin last fell and stayed
+# low; None means the absence clock is not running - motion is
+# present, or nobody has been seen since the watcher started (a
+# fresh start always allows the first greeting).
+_absent_since = None
+_seen_motion = False
 
 
 def _quiet_now(cfg, now):
@@ -83,8 +92,15 @@ def mark_greeted():
     _last_greeting = time.monotonic()
 
 
+def _int_setting(cfg, key, default, lo, hi):
+    try:
+        return max(lo, min(hi, int(cfg.get(key, default) or default)))
+    except (TypeError, ValueError):
+        return default
+
+
 def _watch():
-    global _gpio
+    global _gpio, _absent_since, _seen_motion
     try:
         from RPi import GPIO
     except Exception as exc:
@@ -113,18 +129,26 @@ def _watch():
             _drive_led(False)
             return
         _drive_led(bool(motion) or _greeting_up)
+        now_m = time.monotonic()
         if motion and not last:
             cfg = settings.load_config()
-            try:
-                cooldown = max(1, int(
-                    cfg.get("pir_cooldown_minutes", 10) or 10)) * 60
-            except (TypeError, ValueError):
-                cooldown = 600
+            cooldown = _int_setting(
+                cfg, "pir_cooldown_minutes", 10, 1, 240) * 60
+            absence = _int_setting(
+                cfg, "pir_absence_minutes", 10, 0, 240) * 60
+            absence_ok = (_absent_since is None
+                          or now_m - _absent_since >= absence)
             if (cfg.get("pir_enabled", False)
                     and (_last_greeting is None
-                         or time.monotonic() - _last_greeting >= cooldown)
+                         or now_m - _last_greeting >= cooldown)
+                    and absence_ok
                     and not _quiet_now(cfg, datetime.now())):
                 trigger.set()
+        if motion:
+            _seen_motion = True
+            _absent_since = None
+        elif _seen_motion and _absent_since is None:
+            _absent_since = now_m
         last = motion
         time.sleep(0.2)
 

@@ -187,6 +187,11 @@ PAGE = """<!DOCTYPE html>
 <label>Minimum minutes between greetings
  <input type="number" name="pir_cooldown_minutes" min="1" max="240"
  value="{{ cfg.pir_cooldown_minutes }}"></label>
+<label>Room must be motion-free for (minutes) before a walk-in
+ counts as an arrival - keeps someone working in the room from
+ being greeted again and again (0 = any motion counts)
+ <input type="number" name="pir_absence_minutes" min="0" max="240"
+ value="{{ cfg.pir_absence_minutes }}"></label>
 <label>Show the greeting for (seconds)
  <input type="number" name="pir_greeting_seconds" min="10" max="3600"
  value="{{ cfg.pir_greeting_seconds }}"></label>
@@ -285,6 +290,12 @@ def save():
         cfg["pir_cooldown_minutes"] = max(
             1, min(240, int(request.form.get(
                 "pir_cooldown_minutes", 10))))
+    except ValueError:
+        pass
+    try:
+        cfg["pir_absence_minutes"] = max(
+            0, min(240, int(request.form.get(
+                "pir_absence_minutes", 10))))
     except ValueError:
         pass
     try:

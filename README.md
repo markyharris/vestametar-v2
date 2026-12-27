@@ -51,8 +51,11 @@ own time with a single interval - both are Display-section settings.
   wiring: sensor on GPIO17, LED on GPIO2) interrupts the rotation
   with a time-aware greeting - good morning / afternoon / evening -
   then the interrupted screen returns and finishes its time.
-  Cooldown and quiet hours are set in the admin. A missing or faulty
-  sensor disables only itself, never the rotation.
+  Cooldown, away time (the room must be motion-free for a while
+  before a walk-in counts as an arrival, so someone working in the
+  room is not greeted over and over), and quiet hours are set in
+  the admin. A missing or faulty sensor disables only itself,
+  never the rotation.
 - Settings live in `config.json` (created from `config.default.json`);
   the engine re-reads it every cycle, so admin changes apply with no
   restart. The API token and the content services' keys/URLs live in

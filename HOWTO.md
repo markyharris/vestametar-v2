@@ -58,7 +58,8 @@ python3 pir_test.py        # the standalone pin check
 ```
 
 Then enable it in the admin under "Motion greeting (PIR sensor)"
-and set the cooldown, greeting time, and optional quiet hours.
+and set the cooldown, away time, greeting time, and optional
+quiet hours.
 `journalctl -u vestametar -f` shows "PIR watcher up" when the
 watcher starts, or a one-line "PIR off: ..." if the sensor or the
 GPIO library is unavailable - the rotation runs either way.
