@@ -179,6 +179,26 @@ PAGE = """<!DOCTYPE html>
 <label>List airports (multi-airport screens), comma separated
  <textarea name="airports_fc" rows="3">{{ airports_fc }}</textarea></label>
 </section>
+
+<section><h2>Motion greeting (PIR sensor)</h2>
+<label><input type="checkbox" name="pir_enabled"
+ {{ "checked" if cfg.pir_enabled }}> Greet when the PIR sensor sees
+ motion (sensor on GPIO17, LED on GPIO2)</label>
+<label>Minimum minutes between greetings
+ <input type="number" name="pir_cooldown_minutes" min="1" max="240"
+ value="{{ cfg.pir_cooldown_minutes }}"></label>
+<label>Show the greeting for (seconds)
+ <input type="number" name="pir_greeting_seconds" min="10" max="3600"
+ value="{{ cfg.pir_greeting_seconds }}"></label>
+<label>Quiet hours start (HH:MM, blank = no quiet hours)
+ <input type="text" name="pir_quiet_start" placeholder="22:00"
+ value="{{ cfg.pir_quiet_start }}"></label>
+<label>Quiet hours end (HH:MM)
+ <input type="text" name="pir_quiet_end" placeholder="07:00"
+ value="{{ cfg.pir_quiet_end }}"></label>
+<small>When the greeting fires, the current screen comes back after
+ and finishes its time. A sensor fault never stops the rotation.</small>
+</section>
 <button type="submit">Save settings</button>
 </form>
 
@@ -200,6 +220,17 @@ PAGE = """<!DOCTYPE html>
 <button name="action" value="shutdown" class="danger">Shut down Pi</button>
 </form></section>
 </main></body></html>"""
+
+
+def _hhmm(text):
+    """Normalize an HH:MM string, or '' when it does not parse."""
+    try:
+        hh, mm = (int(part) for part in str(text).strip().split(":"))
+        if 0 <= hh < 24 and 0 <= mm < 60:
+            return f"{hh:02d}:{mm:02d}"
+    except ValueError:
+        pass
+    return ""
 
 
 def _parse_airports(text):
@@ -249,6 +280,21 @@ def save():
             1, min(120, int(request.form.get("fetch_minutes", 10))))
     except ValueError:
         pass
+    cfg["pir_enabled"] = "pir_enabled" in request.form
+    try:
+        cfg["pir_cooldown_minutes"] = max(
+            1, min(240, int(request.form.get(
+                "pir_cooldown_minutes", 10))))
+    except ValueError:
+        pass
+    try:
+        cfg["pir_greeting_seconds"] = max(
+            10, min(3600, int(request.form.get(
+                "pir_greeting_seconds", 60))))
+    except ValueError:
+        pass
+    cfg["pir_quiet_start"] = _hhmm(request.form.get("pir_quiet_start", ""))
+    cfg["pir_quiet_end"] = _hhmm(request.form.get("pir_quiet_end", ""))
     cfg["airports"] = _parse_airports(request.form.get("airports", ""))
     cfg["airports_fc"] = _parse_airports(
         request.form.get("airports_fc", ""))

@@ -38,6 +38,31 @@ Settings (airports, modules, intervals) start from
 the live file is `config.json`, created on first run. Neither
 `secrets.json` nor `config.json` is in git.
 
+## PIR motion greeting (optional)
+
+The sensor wiring is carried over from v1: PIR output to BOARD
+pin 11, LED to BOARD pin 3 (BCM GPIO17 and GPIO2 in the code).
+The engine service runs as the `vestametar` user, which needs the
+`gpio` group for pin access:
+
+```bash
+id -nG vestametar          # look for "gpio" in the list
+sudo usermod -aG gpio vestametar   # only if it is missing
+```
+
+Test the sensor on its own first (prints MOTION / clear as you
+walk in and out; give a PIR a minute to settle after power-up):
+
+```bash
+python3 pir_test.py        # the standalone pin check
+```
+
+Then enable it in the admin under "Motion greeting (PIR sensor)"
+and set the cooldown, greeting time, and optional quiet hours.
+`journalctl -u vestametar -f` shows "PIR watcher up" when the
+watcher starts, or a one-line "PIR off: ..." if the sensor or the
+GPIO library is unavailable - the rotation runs either way.
+
 ## Test before installing the services
 
 ```bash

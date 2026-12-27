@@ -47,6 +47,12 @@ own time with a single interval - both are Display-section settings.
 - `board.py` - Vestaboard **Cloud API** client
   (`https://cloud.vestaboard.com/`, `X-Vestaboard-Token` header). Posts
   are paced to the board's ~15-second minimum gap.
+- `pir.py` + `greeting.py` - an optional PIR motion sensor (the v1
+  wiring: sensor on GPIO17, LED on GPIO2) interrupts the rotation
+  with a time-aware greeting - good morning / afternoon / evening -
+  then the interrupted screen returns and finishes its time.
+  Cooldown and quiet hours are set in the admin. A missing or faulty
+  sensor disables only itself, never the rotation.
 - Settings live in `config.json` (created from `config.default.json`);
   the engine re-reads it every cycle, so admin changes apply with no
   restart. The API token and the content services' keys/URLs live in

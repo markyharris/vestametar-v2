@@ -11,6 +11,11 @@ the web admin take effect on their own - no restart, no relaunch
 (v1 applied settings by killing the engine and passing a long
 command line; that machinery is gone).
 
+A PIR motion sensor (pir.py) can interrupt a frame's dwell with a
+greeting (greeting.py); the interrupted frame is re-posted afterwards
+and finishes the dwell it had left, so the rotation resumes where it
+was instead of restarting.
+
 Usage:
     python3 vestametar.py            run the rotation
     python3 vestametar.py --once     one rotation, then exit
@@ -23,6 +28,8 @@ import time
 from datetime import datetime
 
 import board as board_mod
+import greeting
+import pir
 import weather
 import settings
 from modules import MODULES
@@ -41,13 +48,56 @@ def _station_union(cfg):
 
 
 def _dwell(seconds, mtime_at_start):
-    """Sleep up to `seconds`, returning early if the config changed."""
+    """Sleep up to `seconds`, in short chunks.
+
+    Returns (status, remaining): "done" when the full time elapsed,
+    "config" when the config changed, "pir" when the PIR watcher
+    fired. `remaining` is the dwell time left when it stopped early.
+    """
     end = time.monotonic() + seconds
-    while time.monotonic() < end:
+    while True:
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            return "done", 0.0
         if settings.config_mtime() != mtime_at_start:
-            return False
-        time.sleep(min(5.0, max(0.0, end - time.monotonic())))
-    return True
+            return "config", remaining
+        if pir.trigger.is_set():
+            return "pir", remaining
+        time.sleep(min(1.0, remaining))
+
+
+def _serve_greeting(board, cap=None):
+    """Post the PIR greeting and hold it for its configured time.
+
+    Settings are re-read here, so a greeting that was queued just
+    before the PIR was switched off in the admin never posts.
+    Returns True if the config changed while the greeting was up
+    (the caller then restarts the cycle, as for any config change).
+    """
+    pir.trigger.clear()
+    cfg = settings.load_config()
+    if not cfg.get("pir_enabled", False):
+        return False
+    pir.mark_greeted()
+    try:
+        seconds = max(10, int(cfg.get("pir_greeting_seconds", 60) or 60))
+    except (TypeError, ValueError):
+        seconds = 60
+    if cap is not None:
+        seconds = min(seconds, cap)
+    try:
+        board.post_grid(greeting.render(datetime.now()))
+    except board_mod.BoardError as exc:
+        print(f"[vestametar] greeting post failed: {exc}", flush=True)
+        return False
+    print("[vestametar] PIR greeting posted.", flush=True)
+    pir.led(True)
+    try:
+        status, _ = _dwell(seconds, settings.config_mtime())
+    finally:
+        pir.led(False)
+    pir.trigger.clear()  # a trigger during the greeting is spent
+    return status == "config"
 
 
 def _playlist(cfg):
@@ -116,8 +166,22 @@ def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
                 board.post_grid(grid)
             except board_mod.BoardError as exc:
                 print(f"[vestametar] post failed: {exc}", flush=True)
-            if dwell and not _dwell(dwell, mtime_at_start):
-                return True
+            remaining = dwell
+            while remaining > 0:
+                status, remaining = _dwell(remaining, mtime_at_start)
+                if status == "done":
+                    break
+                if status == "config":
+                    return True
+                # PIR trigger: greet, then put the interrupted frame
+                # back up and let it finish the dwell it had left.
+                if _serve_greeting(board, cap=max_dwell):
+                    return True
+                try:
+                    board.post_grid(grid)
+                except board_mod.BoardError as exc:
+                    print(f"[vestametar] post failed: {exc}",
+                          flush=True)
     return False
 
 
@@ -134,6 +198,8 @@ def main():
     if not board.configured and not args.dry_run:
         print("[vestametar] WARNING: no Vestaboard token in secrets.json; "
               "posts will fail until one is added.", flush=True)
+    if not args.dry_run:
+        pir.start()
 
     ctx = {}
     ctx_fetched = 0.0
@@ -147,6 +213,12 @@ def main():
                 return 0
             time.sleep(POLL_SECONDS)
             continue
+        if pir.trigger.is_set() and cfg.get("pir_enabled", False):
+            _serve_greeting(board, cap=20 if args.once else None)
+        if args.dry_run and cfg.get("pir_enabled", False):
+            print("[vestametar] PIR greeting frame (simulated trigger):",
+                  flush=True)
+            board.post_grid(greeting.render(datetime.now()))
         fetch_seconds = max(60, int(cfg.get("fetch_minutes", 10)) * 60)
         if not ctx or (time.monotonic() - ctx_fetched) >= fetch_seconds:
             try:
@@ -164,7 +236,9 @@ def main():
             return 0
         elapsed = time.monotonic() - cycle_start
         if elapsed < POLL_SECONDS:
-            time.sleep(POLL_SECONDS - elapsed)
+            # Wakes early if the PIR fires; the next cycle's first
+            # step then serves the greeting before anything else.
+            pir.trigger.wait(POLL_SECONDS - elapsed)
 
 
 if __name__ == "__main__":
