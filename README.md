@@ -22,7 +22,7 @@ its own display time, from the web admin:
 | Wind Arrow (Large) | Big wind arrow with speed and direction |
 | News Headlines | Latest headline from newsdata.io and newsapi.org, shown when it changes |
 | Fun Facts | A random fact from API Ninjas |
-| Graphics | A random full-screen graphic (flag, smiley, heart, tree, lightning, airplane) |
+| Graphics | A random full-screen graphic (flag, smiley, heart, tree, lightning, airplane, Route 66, Chevy bowtie, Ford oval) |
 | Dad Jokes | A random dad joke from API Ninjas |
 | Quotes | A random quote from API Ninjas (off by default, as in v1) |
 

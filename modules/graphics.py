@@ -2,7 +2,10 @@
 
 One graphic per appearance, chosen at random (never the same one
 twice in a row). The artwork is drawn as 6x22 character maps:
-R/O/Y/G/B/V/W are the color tiles, K is a black tile, . is blank.
+R/O/Y/G/B/V/W are the color tiles, K is a black tile, . is blank,
+and a lowercase letter or digit is a board character glyph (used
+for the FORD lettering and the Route 66 shield, where tile-drawn
+letters would be too small to read).
 """
 
 import random
@@ -13,7 +16,8 @@ META = {
     "id": "graphics",
     "name": "Graphics",
     "description": "A random full-screen graphic: flag, smiley, heart, "
-                   "tree, lightning or airplane.",
+                   "tree, lightning, airplane, Route 66, Chevy bowtie "
+                   "or Ford oval.",
     "order": 75,
     "group": "content",
 }
@@ -29,6 +33,8 @@ _TILES = {
     "W": frames.COLORS["white"],
     "K": frames.COLORS["black"],
 }
+for _ch in "fordus6":
+    _TILES[_ch] = frames.CHAR_CODES[_ch]
 
 ART = {
     "flag": [
@@ -78,6 +84,30 @@ ART = {
         "..........WW..........",
         ".........WWWW.........",
         "..WWW.....WW..........",
+    ],
+    "route66": [
+        ".....WWWWWWWWWWW......",
+        "....WKKKKusKKKKKW.....",
+        "....WWWWWWWWWWWWW.....",
+        "....WKKKK66KKKKKW.....",
+        "....WKKKKKKKKKKKW.....",
+        ".....WWWWWWWWWWW......",
+    ],
+    "chevy": [
+        "......................",
+        "..WWWWWWW....WWWWWWW..",
+        "..WYYYYYYYWWYYYYYYYW..",
+        "..WYYYYYYYWWYYYYYYYW..",
+        "..WWWWWWW....WWWWWWW..",
+        "......................",
+    ],
+    "ford": [
+        ".......WWWWWWWW.......",
+        ".....WWBBBBBBBBWW.....",
+        "....WBBBBfordBBBBW....",
+        "....WBBBBBBBBBBBBW....",
+        ".....WWBBBBBBBBWW.....",
+        ".......WWWWWWWW.......",
     ],
 }
 
