@@ -18,6 +18,7 @@ META = {
     "description": "A random quote from API Ninjas (off by default, "
                    "as in v1).",
     "order": 100,
+    "group": "content",
 }
 
 _last = {"text": None}

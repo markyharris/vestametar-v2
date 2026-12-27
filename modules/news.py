@@ -18,6 +18,7 @@ META = {
     "description": "The latest headline from each news service, shown "
                    "when it changes.",
     "order": 70,
+    "group": "content",
 }
 
 _last = {"newsdata": None, "newsapi": None}

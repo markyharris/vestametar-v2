@@ -28,6 +28,11 @@ its own display time, from the web admin:
 Adding a module is one new file in `modules/` - the engine and the admin
 page pick it up automatically.
 
+The content screens can be **interlaced** between the METAR screens
+(spread evenly through the rotation instead of grouped at the end),
+and a master **display time** in the admin can override every module's
+own time with a single interval - both are Display-section settings.
+
 ## How it works
 
 - `vestametar.py` - the engine. Fetches every configured airport's METAR

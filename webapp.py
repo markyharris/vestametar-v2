@@ -144,6 +144,12 @@ PAGE = """<!DOCTYPE html>
  {{ "checked" if cfg.display_enabled }}> Display enabled</label>
 <label><input type="checkbox" name="version_tag"
  {{ "checked" if cfg.version_tag }}> Version tag (V2 marker on frames)</label>
+<label><input type="checkbox" name="interleave_content"
+ {{ "checked" if cfg.interleave_content }}> Interlace content screens
+ (news, facts, jokes, quotes) between the METAR screens</label>
+<label>Show each display for (seconds) - 0 = each module's own time below
+ <input type="number" name="display_seconds" min="0" max="7200"
+ value="{{ cfg.display_seconds }}"></label>
 <label>Refresh METAR data every (minutes)
  <input type="number" name="fetch_minutes" min="1" max="120"
  value="{{ cfg.fetch_minutes }}"></label>
@@ -219,6 +225,12 @@ def save():
     cfg = settings.load_config()
     cfg["display_enabled"] = "display_enabled" in request.form
     cfg["version_tag"] = "version_tag" in request.form
+    cfg["interleave_content"] = "interleave_content" in request.form
+    try:
+        cfg["display_seconds"] = max(
+            0, min(7200, int(request.form.get("display_seconds", 0))))
+    except ValueError:
+        pass
     try:
         cfg["fetch_minutes"] = max(
             1, min(120, int(request.form.get("fetch_minutes", 10))))

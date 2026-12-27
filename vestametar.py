@@ -50,23 +50,67 @@ def _dwell(seconds, mtime_at_start):
     return True
 
 
+def _playlist(cfg):
+    """Enabled modules in display order.
+
+    With interleave_content on (the default), the content modules
+    (news, facts, dad jokes, quotes) are spread evenly between the
+    METAR modules instead of all coming at the end of the rotation.
+    """
+    enabled = []
+    for module in MODULES:
+        mcfg = cfg.get("modules", {}).get(module.META["id"], {})
+        if mcfg.get("enabled", True):
+            enabled.append(module)
+    if not cfg.get("interleave_content", True):
+        return enabled
+    metar = [m for m in enabled
+             if m.META.get("group", "metar") == "metar"]
+    content = [m for m in enabled if m.META.get("group") == "content"]
+    if not metar or not content:
+        return enabled
+    step = max(1, round(len(metar) / (len(content) + 1)))
+    out, ci = [], 0
+    for i, module in enumerate(metar):
+        out.append(module)
+        if (i + 1) % step == 0 and ci < len(content):
+            out.append(content[ci])
+            ci += 1
+    out.extend(content[ci:])
+    return out
+
+
+def _dwell_for(cfg, mcfg, dry_run=False, max_dwell=None):
+    """Seconds to show one frame of a module.
+
+    The master display_seconds setting, when above zero, overrides
+    every module's own dwell - one number dictating the interval
+    between displays.
+    """
+    if dry_run:
+        return 0
+    dwell = int(mcfg.get("dwell_seconds", 600))
+    master = int(cfg.get("display_seconds", 0) or 0)
+    if master > 0:
+        dwell = master
+    if max_dwell is not None:
+        dwell = min(dwell, max_dwell)
+    return dwell
+
+
 def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
     """Post every enabled module's frames once. True if config changed."""
     mtime_at_start = settings.config_mtime()
-    for module in MODULES:
+    for module in _playlist(cfg):
         meta = module.META
         mcfg = cfg.get("modules", {}).get(meta["id"], {})
-        if not mcfg.get("enabled", True):
-            continue
         try:
             grids = module.render(ctx, cfg, datetime.now())
         except Exception as exc:  # one bad module must not kill the pass
             print(f"[vestametar] module {meta['id']} failed: {exc}",
                   flush=True)
             continue
-        dwell = 0 if dry_run else int(mcfg.get("dwell_seconds", 600))
-        if max_dwell is not None:
-            dwell = min(dwell, max_dwell)
+        dwell = _dwell_for(cfg, mcfg, dry_run=dry_run, max_dwell=max_dwell)
         for grid in grids:
             try:
                 board.post_grid(grid)
