@@ -75,8 +75,8 @@ home or owner without a keyboard, monitor, or reflash.
 
 1. Remove only the two v1 lines from `/etc/rc.local` (the vestametar
    webapp and engine, launched there as root). **Keep the vestanews and
-   vestafacts lines** - those are separate programs that share the
-   board and still run the old way.
+   vestafacts lines for now** - they come out in the next section, once
+   their v2 modules are verified.
 2. Reboot and confirm v2 owns the METAR screens:
    `systemctl status vestametar vestametar-web`
 3. Delete the old `/home/vestametar/vestametar` folder when satisfied.
@@ -84,6 +84,24 @@ home or owner without a keyboard, monitor, or reflash.
    `config.py` in that repo contained live API credentials (rotated
    when v2 was built, so they are already dead; deleting the repo
    removes the billboard).
+
+## Folding in vestanews and vestafacts
+
+The news, fun-facts, dad-jokes, and quotes screens are v2 modules now
+(`modules/news.py`, `facts.py`, `dadjokes.py`, `quotes.py`; quotes is
+off by default, as it was in v1). Their API settings move into
+`secrets.json` without ever being displayed:
+
+1. `cd /home/vestametar/vestametar-v2 && git pull`
+2. `python3 migrate_legacy.py` - prints which keys were set, never the
+   values.
+3. `sudo systemctl restart vestametar vestametar-web` and confirm the
+   new modules appear in the admin and post to the board.
+4. Then retire the standalones: remove the vestanews and vestafacts
+   lines from `/etc/rc.local` and stop the running copies
+   (`sudo pkill -f "vestanews/vestanews.py"`,
+   `sudo pkill -f "vestafacts/vestafacts.py"`). The old folders can be
+   deleted once the modules have run clean for a while.
 
 ## Updating
 

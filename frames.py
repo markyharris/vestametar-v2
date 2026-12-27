@@ -95,6 +95,52 @@ def wrap_text(text, width=COLS):
     return lines
 
 
+_QUOTE_FIXES = (
+    ("‘", "'"), ("’", "'"), ("‚", "'"), ("‛", "'"),
+    ("“", '"'), ("”", '"'), ("„", '"'),
+    ("–", "-"), ("—", "-"), ("…", "..."),
+)
+
+
+def sanitize(text):
+    """Reduce arbitrary text to Vestaboard-safe characters.
+
+    The v1 content programs did this with unidecode plus a curly-quote
+    pass; keep both, with a stdlib fallback when unidecode is absent.
+    """
+    if not text:
+        return ""
+    text = str(text)
+    for bad, good in _QUOTE_FIXES:
+        text = text.replace(bad, good)
+    try:
+        from unidecode import unidecode
+        text = unidecode(text)
+    except Exception:
+        import unicodedata
+        text = unicodedata.normalize("NFKD", text)
+        text = text.encode("ascii", "ignore").decode("ascii")
+    return " ".join(text.split())
+
+
+def paginate(header, body):
+    """Frames for a header plus body text.
+
+    Header and body flow together as one wrapped text stream (the way
+    the v1 programs posted them), split into 6-row pages (the v1
+    programs paged long items the same way, 30 seconds a page).
+    """
+    lines = wrap_text(f"{header} {body}" if body else header)
+    pages = []
+    while lines:
+        grid = new_grid()
+        for row, line in enumerate(lines[:ROWS]):
+            put_text(grid, row, 0, line)
+        pages.append(grid)
+        lines = lines[ROWS:]
+    return pages or [new_grid()]
+
+
 # ---------------------------------------------------------------- artwork
 # Big flight-category letters (v1 artwork). Background = category color,
 # letters in white (69).

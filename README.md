@@ -3,7 +3,9 @@
 METAR displays for a [Vestaboard](https://www.vestaboard.com/) split-flap
 board, driven by a Raspberry Pi. A clean rewrite of the 2023 v1: same six
 screens, restructured around selectable modules like the ledwall project,
-talking to Vestaboard's current Cloud API.
+talking to Vestaboard's current Cloud API. The former standalone
+vestanews and vestafacts programs are modules here too (news, fun facts,
+dad jokes, quotes).
 
 ## Screens (modules)
 
@@ -18,6 +20,10 @@ its own display time, from the web admin:
 | Flight Category (Large) | VFR / MVFR / IFR / LIFR in big letters |
 | Decoded METAR | The METAR decoded into readable lines |
 | Wind Arrow (Large) | Big wind arrow with speed and direction |
+| News Headlines | Latest headline from newsdata.io and newsapi.org, shown when it changes |
+| Fun Facts | A random fact from API Ninjas |
+| Dad Jokes | A random dad joke from API Ninjas |
+| Quotes | A random quote from API Ninjas (off by default, as in v1) |
 
 Adding a module is one new file in `modules/` - the engine and the admin
 page pick it up automatically.
@@ -37,7 +43,9 @@ page pick it up automatically.
   are paced to the board's ~15-second minimum gap.
 - Settings live in `config.json` (created from `config.default.json`);
   the engine re-reads it every cycle, so admin changes apply with no
-  restart. The API token lives in `secrets.json` - never in git.
+  restart. The API token and the content services' keys/URLs live in
+  `secrets.json` - never in git. `migrate_legacy.py` copies the legacy
+  programs' settings into it (see HOWTO).
 
 Preview without a board: `python3 vestametar.py --dry-run` prints every
 frame as ASCII.

@@ -74,10 +74,21 @@ def load_token():
     env = os.environ.get("VESTABOARD_TOKEN", "").strip()
     if env:
         return env
+    return load_secret("vestaboard_token")
+
+
+def load_secrets():
+    """All of secrets.json as a dict ({} when missing or unreadable)."""
     if SECRETS_PATH.exists():
         try:
             with open(SECRETS_PATH, "r", encoding="utf-8") as fh:
-                return str(json.load(fh).get("vestaboard_token", "")).strip()
+                data = json.load(fh)
+            return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
-            return ""
-    return ""
+            return {}
+    return {}
+
+
+def load_secret(name):
+    """One value from secrets.json, or '' when not set."""
+    return str(load_secrets().get(name, "")).strip()
