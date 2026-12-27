@@ -1,0 +1,15 @@
+[Unit]
+Description=VestaMETAR v2 engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/vestametar-v2
+ExecStart=/usr/bin/python3 /home/pi/vestametar-v2/vestametar.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,53 @@
+# VestaMETAR v2
+
+METAR displays for a [Vestaboard](https://www.vestaboard.com/) split-flap
+board, driven by a Raspberry Pi. A clean rewrite of the 2023 v1: same six
+screens, restructured around selectable modules like the ledwall project,
+talking to Vestaboard's current Cloud API.
+
+## Screens (modules)
+
+Each screen is a module in `modules/` and can be switched on or off, with
+its own display time, from the web admin:
+
+| Module | What it shows |
+|---|---|
+| Raw METAR | The raw METAR text with a flight-category color tile |
+| 4-Airport Detail | Wind, speed, visibility, and sky for four airports |
+| 12-Airport Categories | Category tiles for up to twelve airports |
+| Flight Category (Large) | VFR / MVFR / IFR / LIFR in big letters |
+| Decoded METAR | The METAR decoded into readable lines |
+| Wind Arrow (Large) | Big wind arrow with speed and direction |
+
+Adding a module is one new file in `modules/` - the engine and the admin
+page pick it up automatically.
+
+## How it works
+
+- `vestametar.py` - the engine. Fetches every configured airport's METAR
+  in **one** aviationweather.gov call per refresh, computes flight
+  categories from the reports' structured ceiling/visibility values
+  (python-metar), then posts each enabled module's frames in turn.
+- `webapp.py` - web admin on port 5000 (LAN only): module switches and
+  display times, airport lists, display on/off, board clear/test,
+  GitHub update check with Update now, Reboot / Shut down, current IP,
+  and `/api/status` for Project Finder.
+- `board.py` - Vestaboard **Cloud API** client
+  (`https://cloud.vestaboard.com/`, `X-Vestaboard-Token` header). Posts
+  are paced to the board's ~15-second minimum gap.
+- Settings live in `config.json` (created from `config.default.json`);
+  the engine re-reads it every cycle, so admin changes apply with no
+  restart. The API token lives in `secrets.json` - never in git.
+
+Preview without a board: `python3 vestametar.py --dry-run` prints every
+frame as ASCII.
+
+## Setup
+
+See [HOWTO.md](HOWTO.md) for the full build and install guide.
+
+## License
+
+Modified MIT License - see [LICENSE](LICENSE). Free to use, copy, modify,
+and distribute; the software may not be sold or distributed for sale
+without the author's express permission.

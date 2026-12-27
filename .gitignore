@@ -1,0 +1,7 @@
+# Secrets and live settings never enter git.
+secrets.json
+config.json
+
+__pycache__/
+*.pyc
+.muse-github-snapshot-sync.json
