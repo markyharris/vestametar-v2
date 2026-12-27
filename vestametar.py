@@ -50,7 +50,7 @@ def _dwell(seconds, mtime_at_start):
     return True
 
 
-def run_cycle(board, cfg, ctx, dry_run=False):
+def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
     """Post every enabled module's frames once. True if config changed."""
     mtime_at_start = settings.config_mtime()
     for module in MODULES:
@@ -65,6 +65,8 @@ def run_cycle(board, cfg, ctx, dry_run=False):
                   flush=True)
             continue
         dwell = 0 if dry_run else int(mcfg.get("dwell_seconds", 600))
+        if max_dwell is not None:
+            dwell = min(dwell, max_dwell)
         for grid in grids:
             try:
                 board.post_grid(grid)
@@ -78,7 +80,7 @@ def run_cycle(board, cfg, ctx, dry_run=False):
 def main():
     parser = argparse.ArgumentParser(description="VestaMETAR v2 engine")
     parser.add_argument("--once", action="store_true",
-                        help="run one rotation and exit")
+                        help="run one rotation (20s per frame) and exit")
     parser.add_argument("--dry-run", action="store_true",
                         help="print frames as ASCII instead of posting")
     args = parser.parse_args()
@@ -112,7 +114,8 @@ def main():
                 if not ctx:
                     time.sleep(POLL_SECONDS)
                     continue
-        run_cycle(board, cfg, ctx, dry_run=args.dry_run)
+        run_cycle(board, cfg, ctx, dry_run=args.dry_run,
+                  max_dwell=20 if args.once else None)
         if args.once or args.dry_run:
             return 0
         elapsed = time.monotonic() - cycle_start
