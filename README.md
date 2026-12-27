@@ -58,7 +58,8 @@ own time with a single interval - both are Display-section settings.
   never the rotation. An optional pause switch on GPIO27 (reed
   switch under a magnet cap, or a toggle) freezes the board for
   phone calls: closed, it holds the current screen and posts
-  nothing until it opens again.
+  nothing until it opens again, and the LED blinks slowly while
+  it is paused.
 - Settings live in `config.json` (created from `config.default.json`);
   the engine re-reads it every cycle, so admin changes apply with no
   restart. The API token and the content services' keys/URLs live in

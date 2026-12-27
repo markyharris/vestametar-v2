@@ -149,11 +149,17 @@ def _watch():
                   flush=True)
             _drive_led(False)
             return
-        _drive_led(bool(motion) or _greeting_up)
         try:
             _paused = GPIO.input(PAUSE_PIN) == GPIO.LOW
         except Exception:
             _paused = False
+        if _paused:
+            # Slow blink on the existing LED while the board is
+            # frozen - distinct from motion flicker and from the
+            # steady on of a greeting.
+            _drive_led(time.monotonic() % 1.0 < 0.5)
+        else:
+            _drive_led(bool(motion) or _greeting_up)
         now_m = time.monotonic()
         if motion and not last:
             cfg = settings.load_config()

@@ -68,9 +68,11 @@ toggle switch, or a reed switch that a magnet cap closes - between
 BOARD pin 13 (GPIO27) and pin 14 (ground, right next to it).
 Closed = paused: the board holds whatever screen is up and posts
 nothing, greetings included, until the switch opens; the rotation
-then restarts. Nothing to configure, and with nothing wired the
-pin's internal pull-up keeps the board unpaused. Handy on a phone
-or video call, when the board's flipping is a distraction.
+then restarts. The LED on pin 3 blinks slowly the whole time the
+board is paused (steady still means a greeting is up, flickering
+still means motion). Nothing to configure, and with nothing wired
+the pin's internal pull-up keeps the board unpaused. Handy on a
+phone or video call, when the board's flipping is a distraction.
 `journalctl -u vestametar -f` shows "PIR watcher up" when the
 watcher starts, or a one-line "PIR off: ..." if the sensor or the
 GPIO library is unavailable - the rotation runs either way.
