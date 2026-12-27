@@ -5,9 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=pi
-WorkingDirectory=/home/pi/vestametar-v2
-ExecStart=/usr/bin/python3 /home/pi/vestametar-v2/webapp.py
+User=vestametar
+WorkingDirectory=/home/vestametar/vestametar-v2
+ExecStart=/usr/bin/python3 /home/vestametar/vestametar-v2/webapp.py
 Restart=always
 RestartSec=10
 

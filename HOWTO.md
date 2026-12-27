@@ -14,13 +14,14 @@ Raspberry Pi. This replaces VestaMETAR v1 (2023).
 
 ## Install
 
-Run these on the Pi, as user `pi`:
+Run these on the Pi, as user `vestametar` (this Pi is Debian 11 /
+Python 3.9, so pip installs normally - no --break-system-packages):
 
 ```bash
 sudo apt update
 sudo apt install -y git python3-requests python3-flask comitup
-pip3 install --break-system-packages python-metar
-cd /home/pi
+pip3 install python-metar
+cd /home/vestametar
 git clone https://github.com/markyharris/vestametar-v2.git
 cd vestametar-v2
 ```
@@ -40,7 +41,7 @@ the live file is `config.json`, created on first run. Neither
 ## Test before installing the services
 
 ```bash
-cd /home/pi/vestametar-v2
+cd /home/vestametar/vestametar-v2
 python3 vestametar.py --dry-run   # prints every frame as ASCII
 python3 vestametar.py --once      # one real rotation on the board
 ```
@@ -59,7 +60,7 @@ passwordless sudo for just those commands; add them with
 `sudo visudo -f /etc/sudoers.d/vestametar`:
 
 ```
-pi ALL=(root) NOPASSWD: /usr/bin/systemctl restart vestametar vestametar-web, /sbin/reboot, /sbin/shutdown -h now
+vestametar ALL=(root) NOPASSWD: /usr/bin/systemctl restart vestametar vestametar-web, /sbin/reboot, /sbin/shutdown -h now
 ```
 
 (Path to systemctl/reboot may vary; check with `which systemctl reboot shutdown`.)
@@ -72,11 +73,13 @@ home or owner without a keyboard, monitor, or reflash.
 
 ## Retiring v1
 
-1. Remove the two v1 lines from `/etc/rc.local` (engine and webapp were
-   launched from there as root).
-2. Reboot and confirm v2 owns the board:
+1. Remove only the two v1 lines from `/etc/rc.local` (the vestametar
+   webapp and engine, launched there as root). **Keep the vestanews and
+   vestafacts lines** - those are separate programs that share the
+   board and still run the old way.
+2. Reboot and confirm v2 owns the METAR screens:
    `systemctl status vestametar vestametar-web`
-3. Delete the old `/home/vestametar` folder when satisfied.
+3. Delete the old `/home/vestametar/vestametar` folder when satisfied.
 4. Delete the old GitHub repo `markyharris/vestametar` - v1's
    `config.py` in that repo contained live API credentials (rotated
    when v2 was built, so they are already dead; deleting the repo
