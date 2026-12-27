@@ -128,17 +128,23 @@ def paginate(header, body):
 
     Header and body flow together as one wrapped text stream (the way
     the v1 programs posted them), split into 6-row pages (the v1
-    programs paged long items the same way, 30 seconds a page).
+    programs paged long items the same way, 30 seconds a page). If the
+    last page would carry a single dangling line, one line is pulled
+    down from the page before so it never sits alone.
     """
     lines = wrap_text(f"{header} {body}" if body else header)
+    chunks = [lines[i:i + ROWS] for i in range(0, len(lines), ROWS)]
+    if not chunks:
+        chunks = [[]]
+    if len(chunks) > 1 and len(chunks[-1]) == 1 and len(chunks[-2]) > 1:
+        chunks[-1].insert(0, chunks[-2].pop())
     pages = []
-    while lines:
+    for chunk in chunks:
         grid = new_grid()
-        for row, line in enumerate(lines[:ROWS]):
+        for row, line in enumerate(chunk):
             put_text(grid, row, 0, line)
         pages.append(grid)
-        lines = lines[ROWS:]
-    return pages or [new_grid()]
+    return pages
 
 
 # ---------------------------------------------------------------- artwork
