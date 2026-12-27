@@ -31,7 +31,10 @@ trigger = threading.Event()
 _gpio = None
 _led_state = None
 _greeting_up = False
-_last_greeting = 0.0
+# None until the first greeting. time.monotonic() is seconds since
+# boot, so starting at 0.0 would read as "greeted at boot" and mute
+# the sensor for one cooldown after every reboot.
+_last_greeting = None
 
 
 def _quiet_now(cfg, now):
@@ -118,7 +121,8 @@ def _watch():
             except (TypeError, ValueError):
                 cooldown = 600
             if (cfg.get("pir_enabled", False)
-                    and time.monotonic() - _last_greeting >= cooldown
+                    and (_last_greeting is None
+                         or time.monotonic() - _last_greeting >= cooldown)
                     and not _quiet_now(cfg, datetime.now())):
                 trigger.set()
         last = motion
