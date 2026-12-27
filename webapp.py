@@ -19,7 +19,8 @@ import threading
 import time
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, render_template_string, request
+from flask import (Flask, jsonify, redirect, render_template_string,
+                   request, send_file)
 
 import board as board_mod
 import settings
@@ -104,9 +105,12 @@ PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VestaMETAR Admin</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
  body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#eee}
- header{background:#1d3557;padding:14px 20px}
+ header{background:#1d3557;padding:14px 20px;display:flex;
+   align-items:center;gap:14px}
+ header .logo{width:46px;height:46px;border-radius:9px}
  header h1{margin:0;font-size:22px}
  header p{margin:4px 0 0;color:#a8c0dd;font-size:13px}
  main{max-width:760px;margin:0 auto;padding:16px}
@@ -128,9 +132,10 @@ PAGE = """<!DOCTYPE html>
  .banner{background:#7f4f24;border-radius:6px;padding:8px 12px;margin-bottom:12px}
  small{color:#999}
 </style></head><body>
-<header><h1>VestaMETAR</h1>
+<header><img class="logo" src="/icon.svg" alt="">
+<div><h1>VestaMETAR</h1>
 <p>Version {{ version }} &middot; Admin at {{ ip }}:5000
- &middot; Board API token {{ "set" if token_set else "NOT set" }}</p></header>
+ &middot; Board API token {{ "set" if token_set else "NOT set" }}</p></div></header>
 <main>
 {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
 {% if update.available %}<div class="banner">Update available
@@ -200,6 +205,14 @@ PAGE = """<!DOCTYPE html>
 def _parse_airports(text):
     return [s.strip().upper() for s in text.replace("\n", ",").split(",")
             if s.strip()]
+
+
+@app.route("/icon.svg")
+def icon():
+    path = BASE_DIR / "icon.svg"
+    if path.exists():
+        return send_file(path, mimetype="image/svg+xml")
+    return ("", 404)
 
 
 @app.route("/")
