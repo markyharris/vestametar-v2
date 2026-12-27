@@ -55,7 +55,10 @@ own time with a single interval - both are Display-section settings.
   before a walk-in counts as an arrival, so someone working in the
   room is not greeted over and over), and quiet hours are set in
   the admin. A missing or faulty sensor disables only itself,
-  never the rotation.
+  never the rotation. An optional pause switch on GPIO27 (reed
+  switch under a magnet cap, or a toggle) freezes the board for
+  phone calls: closed, it holds the current screen and posts
+  nothing until it opens again.
 - Settings live in `config.json` (created from `config.default.json`);
   the engine re-reads it every cycle, so admin changes apply with no
   restart. The API token and the content services' keys/URLs live in

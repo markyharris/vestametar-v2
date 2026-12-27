@@ -60,6 +60,17 @@ python3 pir_test.py        # the standalone pin check
 Then enable it in the admin under "Motion greeting (PIR sensor)"
 and set the cooldown, away time, greeting time, and optional
 quiet hours.
+
+## Pause switch (optional, for calls)
+
+For a physical do-not-disturb: wire any contact closure - a
+toggle switch, or a reed switch that a magnet cap closes - between
+BOARD pin 13 (GPIO27) and pin 14 (ground, right next to it).
+Closed = paused: the board holds whatever screen is up and posts
+nothing, greetings included, until the switch opens; the rotation
+then restarts. Nothing to configure, and with nothing wired the
+pin's internal pull-up keeps the board unpaused. Handy on a phone
+or video call, when the board's flipping is a distraction.
 `journalctl -u vestametar -f` shows "PIR watcher up" when the
 watcher starts, or a one-line "PIR off: ..." if the sensor or the
 GPIO library is unavailable - the rotation runs either way.

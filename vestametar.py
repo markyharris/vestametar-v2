@@ -52,13 +52,16 @@ def _dwell(seconds, mtime_at_start):
 
     Returns (status, remaining): "done" when the full time elapsed,
     "config" when the config changed, "pir" when the PIR watcher
-    fired. `remaining` is the dwell time left when it stopped early.
+    fired, "paused" when the pause switch is closed.
+    `remaining` is the dwell time left when it stopped early.
     """
     end = time.monotonic() + seconds
     while True:
         remaining = end - time.monotonic()
         if remaining <= 0:
             return "done", 0.0
+        if pir.paused():
+            return "paused", remaining
         if settings.config_mtime() != mtime_at_start:
             return "config", remaining
         if pir.trigger.is_set():
@@ -71,13 +74,14 @@ def _serve_greeting(board, cap=None):
 
     Settings are re-read here, so a greeting that was queued just
     before the PIR was switched off in the admin never posts.
-    Returns True if the config changed while the greeting was up
-    (the caller then restarts the cycle, as for any config change).
+    Returns "config" if the config changed while the greeting was
+    up (the caller then restarts the cycle, as for any config
+    change), "paused" if the pause switch closed, else "ok".
     """
     pir.trigger.clear()
     cfg = settings.load_config()
     if not cfg.get("pir_enabled", False):
-        return False
+        return "ok"
     pir.mark_greeted()
     try:
         seconds = max(10, int(cfg.get("pir_greeting_seconds", 60) or 60))
@@ -89,7 +93,7 @@ def _serve_greeting(board, cap=None):
         board.post_grid(greeting.render(datetime.now()))
     except board_mod.BoardError as exc:
         print(f"[vestametar] greeting post failed: {exc}", flush=True)
-        return False
+        return "ok"
     print("[vestametar] PIR greeting posted.", flush=True)
     pir.led(True)
     try:
@@ -97,7 +101,9 @@ def _serve_greeting(board, cap=None):
     finally:
         pir.led(False)
     pir.trigger.clear()  # a trigger during the greeting is spent
-    return status == "config"
+    if status in ("config", "paused"):
+        return status
+    return "ok"
 
 
 def _playlist(cfg):
@@ -149,7 +155,11 @@ def _dwell_for(cfg, mcfg, dry_run=False, max_dwell=None):
 
 
 def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
-    """Post every enabled module's frames once. True if config changed."""
+    """Post every enabled module's frames once.
+
+    True if the config changed mid-cycle, "paused" if the pause
+    switch closed (nothing further is posted either way).
+    """
     mtime_at_start = settings.config_mtime()
     for module in _playlist(cfg):
         meta = module.META
@@ -173,10 +183,15 @@ def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
                     break
                 if status == "config":
                     return True
+                if status == "paused":
+                    return "paused"
                 # PIR trigger: greet, then put the interrupted frame
                 # back up and let it finish the dwell it had left.
-                if _serve_greeting(board, cap=max_dwell):
+                outcome = _serve_greeting(board, cap=max_dwell)
+                if outcome == "config":
                     return True
+                if outcome == "paused":
+                    return "paused"
                 try:
                     board.post_grid(grid)
                 except board_mod.BoardError as exc:
@@ -212,6 +227,15 @@ def main():
                       flush=True)
                 return 0
             time.sleep(POLL_SECONDS)
+            continue
+        if pir.paused() and not args.once:
+            # Physical do-not-disturb (pause switch, GPIO27): hold
+            # whatever frame is up, post nothing, and drop any
+            # greeting that queued during the pause. The rotation
+            # restarts fresh when the switch opens.
+            while pir.paused():
+                pir.trigger.clear()
+                time.sleep(1)
             continue
         if pir.trigger.is_set() and cfg.get("pir_enabled", False):
             _serve_greeting(board, cap=20 if args.once else None)

@@ -12,6 +12,15 @@ dwell loop, posts the greeting itself, and re-posts the interrupted
 frame; this module never touches the board, so the engine stays
 the only writer.
 
+The same watcher also reads an optional pause switch (BOARD
+pin 13, BCM GPIO27, contact closure to ground): closed means
+do-not-disturb - the engine holds the current frame and posts
+nothing until the switch opens again. It was added for phone and
+video calls, when the board's flipping is a distraction. A reed
+switch under a magnet cap or a plain toggle both work; with
+nothing wired, the pin's internal pull-up reads open and the
+board is never paused.
+
 Fail-safe: if RPi.GPIO is missing or the pins cannot be claimed,
 the watcher logs once and disables itself. The rotation is never
 affected.
@@ -23,8 +32,9 @@ from datetime import datetime
 
 import settings
 
-PIR_PIN = 17  # BCM; BOARD pin 11 in the v1 code
-LED_PIN = 2   # BCM; BOARD pin 3 in the v1 code
+PIR_PIN = 17    # BCM; BOARD pin 11 in the v1 code
+LED_PIN = 2     # BCM; BOARD pin 3 in the v1 code
+PAUSE_PIN = 27  # BCM; BOARD pin 13 (pin 14 next to it is ground)
 
 trigger = threading.Event()
 
@@ -44,6 +54,7 @@ _last_greeting = None
 # fresh start always allows the first greeting).
 _absent_since = None
 _seen_motion = False
+_paused = False
 
 
 def _quiet_now(cfg, now):
@@ -80,6 +91,11 @@ def _drive_led(on):
         pass
 
 
+def paused():
+    """True while the pause switch is closed (do-not-disturb)."""
+    return _paused
+
+
 def led(on):
     """Engine hook: hold the LED on while the greeting is up."""
     global _greeting_up
@@ -100,7 +116,7 @@ def _int_setting(cfg, key, default, lo, hi):
 
 
 def _watch():
-    global _gpio, _absent_since, _seen_motion
+    global _gpio, _absent_since, _seen_motion, _paused
     try:
         from RPi import GPIO
     except Exception as exc:
@@ -117,8 +133,13 @@ def _watch():
               flush=True)
         return
     _gpio = GPIO
-    print("[vestametar] PIR watcher up (in GPIO17, LED GPIO2).",
-          flush=True)
+    try:
+        GPIO.setup(PAUSE_PIN, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+    except Exception as exc:
+        print(f"[vestametar] Pause switch off: setup failed ({exc})",
+              flush=True)
+    print("[vestametar] PIR watcher up (in GPIO17, LED GPIO2, "
+          "pause GPIO27).", flush=True)
     last = 0
     while True:
         try:
@@ -129,6 +150,10 @@ def _watch():
             _drive_led(False)
             return
         _drive_led(bool(motion) or _greeting_up)
+        try:
+            _paused = GPIO.input(PAUSE_PIN) == GPIO.LOW
+        except Exception:
+            _paused = False
         now_m = time.monotonic()
         if motion and not last:
             cfg = settings.load_config()
