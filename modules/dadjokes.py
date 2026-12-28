@@ -18,6 +18,7 @@ META = {
     "description": "A random dad joke from API Ninjas.",
     "order": 90,
     "group": "content",
+    "paged": True,
 }
 
 _last = {"text": None}

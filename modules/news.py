@@ -19,6 +19,7 @@ META = {
                    "when it changes.",
     "order": 70,
     "group": "content",
+    "paged": True,
 }
 
 _last = {"newsdata": None, "newsapi": None}

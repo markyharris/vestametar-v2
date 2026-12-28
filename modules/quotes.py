@@ -19,6 +19,7 @@ META = {
                    "as in v1).",
     "order": 100,
     "group": "content",
+    "paged": True,
 }
 
 _last = {"text": None}

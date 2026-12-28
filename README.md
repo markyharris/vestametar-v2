@@ -33,6 +33,10 @@ The content screens can be **interlaced** between the METAR screens
 (spread evenly through the rotation instead of grouped at the end),
 and a master **display time** in the admin can override every module's
 own time with a single interval - both are Display-section settings.
+An item too long for one screen (news, facts, jokes, quotes) turns
+its pages at the admin's **page time** (30 seconds by default, as
+the v1 programs did) rather than waiting out the full display time
+for page 2.
 
 ## How it works
 

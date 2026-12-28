@@ -155,6 +155,11 @@ PAGE = """<!DOCTYPE html>
 <label>Show each display for (seconds) - 0 = each module's own time below
  <input type="number" name="display_seconds" min="0" max="7200"
  value="{{ cfg.display_seconds }}"></label>
+<label>Turn the page of a long item (news, facts, jokes, quotes)
+ every (seconds) - a multi-page item steps through its pages at
+ this pace instead of waiting out the full display time above
+ <input type="number" name="page_seconds" min="5" max="600"
+ value="{{ cfg.page_seconds }}"></label>
 <label>Refresh METAR data every (minutes)
  <input type="number" name="fetch_minutes" min="1" max="120"
  value="{{ cfg.fetch_minutes }}"></label>
@@ -278,6 +283,11 @@ def save():
     try:
         cfg["display_seconds"] = max(
             0, min(7200, int(request.form.get("display_seconds", 0))))
+    except ValueError:
+        pass
+    try:
+        cfg["page_seconds"] = max(
+            5, min(600, int(request.form.get("page_seconds", 30))))
     except ValueError:
         pass
     try:

@@ -154,6 +154,22 @@ def _dwell_for(cfg, mcfg, dry_run=False, max_dwell=None):
     return dwell
 
 
+def _page_dwell(cfg, dwell):
+    """Seconds per page of a multi-page paginated item.
+
+    A long quote or news item flows over several screens; making the
+    reader wait the module's full dwell for page 2 feels broken, so
+    pages turn at page_seconds instead (the v1 programs paged at
+    30 seconds a page) - never slower than the dwell itself, so a
+    module set faster than the page time keeps its own pace.
+    """
+    try:
+        page = int(cfg.get("page_seconds", 30) or 30)
+    except (TypeError, ValueError):
+        page = 30
+    return min(dwell, max(5, min(600, page)))
+
+
 def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
     """Post every enabled module's frames once.
 
@@ -171,6 +187,8 @@ def run_cycle(board, cfg, ctx, dry_run=False, max_dwell=None):
                   flush=True)
             continue
         dwell = _dwell_for(cfg, mcfg, dry_run=dry_run, max_dwell=max_dwell)
+        if meta.get("paged") and len(grids) > 1:
+            dwell = _page_dwell(cfg, dwell)
         for grid in grids:
             try:
                 board.post_grid(grid)
